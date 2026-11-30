@@ -23,7 +23,7 @@ export const SKETCH_COLORS = [
   { emoji: "🔴", word: "אדום", bg: "#dc2626", fg: "#ffffff" },
   { emoji: "🟢", word: "ירוק", bg: "#16a34a", fg: "#ffffff" },
   { emoji: "🟡", word: "צהוב", bg: "#facc15", fg: "#18181b" },
-  { emoji: "🟠", word: "כתום", bg: "#ea580c", fg: "#ffffff" },
+  { emoji: "🟠", word: "כתום", bg: "#f97316", fg: "#ffffff" },
   { emoji: "🟣", word: "סגול", bg: "#7c3aed", fg: "#ffffff" },
 ] as const;
 

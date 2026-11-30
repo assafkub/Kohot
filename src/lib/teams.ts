@@ -5,7 +5,35 @@ export const TEAM_STYLES = [
   { name: "שחורים", emoji: "⚫", swatch: "bg-zinc-900", header: "bg-zinc-900 text-white" },
   { name: "כחולים", emoji: "🔵", swatch: "bg-blue-600", header: "bg-blue-600 text-white" },
   { name: "לבנים", emoji: "⚪", swatch: "bg-white ring-1 ring-zinc-300", header: "bg-zinc-50" },
+  // Extra colors a team can be switched to with the pencil; new ones go at the end, the indexes are stored.
+  { name: "כתומים", emoji: "🟠", swatch: "bg-orange-500", header: "bg-orange-500 text-white" },
+  { name: "אדומים", emoji: "🔴", swatch: "bg-red-600", header: "bg-red-600 text-white" },
+  { name: "צהובים", emoji: "🟡", swatch: "bg-yellow-400", header: "bg-yellow-400 text-zinc-900" },
+  { name: "ירוקים", emoji: "🟢", swatch: "bg-green-600", header: "bg-green-600 text-white" },
 ];
+
+/**
+ * Gives team `team` the color `color`. If another team wears it, that team takes the old color instead,
+ * so the teams always have different colors.
+ */
+export function pickTeamColor(colors: number[], team: number, color: number): number[] {
+  const next = colors.slice();
+  const other = next.indexOf(color);
+  if (other >= 0 && other !== team) next[other] = next[team];
+  next[team] = color;
+  return next;
+}
+
+/** Makes sure every team has a known color and no two teams share one (old or broken data falls back to free colors). */
+export function distinctColors(colors: number[], count: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const c = colors[i];
+    if (c !== undefined && c >= 0 && c < TEAM_STYLES.length && !out.includes(c)) out.push(c);
+    else out.push(TEAM_STYLES.findIndex((_, j) => !out.includes(j) && !colors.slice(i + 1).includes(j)));
+  }
+  return out;
+}
 
 export function teamStyle(index: number) {
   return TEAM_STYLES[index % TEAM_STYLES.length];
@@ -21,7 +49,15 @@ export function toSavedTeams(teams: BalancePlayer[][], colors?: number[]): Saved
   }));
 }
 
-const COLOR_WORD: Record<string, string> = { "⚫": "שחור", "🔵": "כחול", "⚪": "לבן" };
+const COLOR_WORD: Record<string, string> = {
+  "⚫": "שחור",
+  "🔵": "כחול",
+  "⚪": "לבן",
+  "🟠": "כתום",
+  "🔴": "אדום",
+  "🟡": "צהוב",
+  "🟢": "ירוק",
+};
 
 /** Spaces between columns; tabs looked bad in WhatsApp. */
 const COLUMN_GAP = 5;

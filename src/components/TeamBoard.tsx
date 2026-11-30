@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
   closestCorners,
   DndContext,
@@ -25,9 +25,9 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { comparePlayersForLineup, summarizeTeam } from "@/lib/balance";
-import { positionSummary, TEAM_STYLES, teamStyle } from "@/lib/teams";
+import { pickTeamColor, positionSummary, TEAM_STYLES, teamStyle } from "@/lib/teams";
 import { formatRating, POSITION_EMOJI, type Player, type SavedTeam, type SavedTeamPlayer } from "@/lib/types";
-import { ratingColor } from "./ui";
+import { ratingColor, Sheet } from "./ui";
 
 const containerId = (i: number) => `team-${i}`;
 const headerId = (i: number) => `head-${i}`;
@@ -60,6 +60,8 @@ export function TeamBoard({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const [pickedHead, setPickedHead] = useState<number | null>(null);
+  // The team whose color is being changed with the pencil.
+  const [editingColor, setEditingColor] = useState<number | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   // Where each player sat after the last render (page coordinates), to animate players that changed team.
   const lastSpots = useRef(new Map<string, { left: number; top: number; team: number }>());
@@ -82,6 +84,11 @@ export function TeamBoard({
     [next[a], next[b]] = [next[b], next[a]];
     onColors(next);
   };
+  const choose = (team: number, color: number) => {
+    onColors(pickTeamColor(teams.map((_, i) => colors[i] ?? i), team, color));
+    setEditingColor(null);
+  };
+  const closeColors = useCallback(() => setEditingColor(null), []);
   const tapHeader = (i: number) => {
     if (pickedHead === null) setPickedHead(i);
     else {
@@ -179,9 +186,44 @@ export function TeamBoard({
             onTap={onTap}
             headState={pickedHead === i ? "picked" : headTarget === i ? "target" : draggingHead === i ? "dragging" : null}
             onTapHeader={() => tapHeader(i)}
+            editing={editingColor === i}
+            onEditColor={() => {
+              setPickedHead(null);
+              setEditingColor(editingColor === i ? null : i);
+            }}
           />
         ))}
       </div>
+      <Sheet
+        open={editingColor !== null}
+        onClose={closeColors}
+        title={editingColor === null ? "" : `צבע במקום ${teamStyle(colors[editingColor] ?? editingColor).name}`}
+      >
+        {editingColor !== null && (
+          <>
+            <div className="grid grid-cols-4 gap-2">
+              {TEAM_STYLES.map((s, c) => {
+                const current = (colors[editingColor] ?? editingColor) === c;
+                const usedBy = teams.findIndex((_, i) => i !== editingColor && (colors[i] ?? i) === c);
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => choose(editingColor, c)}
+                    aria-pressed={current}
+                    className={`flex flex-col items-center gap-1.5 rounded-2xl py-2 text-sm ${current ? "bg-emerald-50 font-bold text-emerald-700" : "text-zinc-700 active:bg-zinc-50"}`}
+                  >
+                    <span className={`h-10 w-10 rounded-full ${s.swatch} ${current ? "ring-2 ring-emerald-600 ring-offset-2" : ""}`} />
+                    {s.name}
+                    {usedBy >= 0 && <span className="-mt-1 text-[11px] font-normal text-zinc-400">תפוס · יתחלף</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-center text-xs text-zinc-500">שלוש הקבוצות תמיד בצבעים שונים: צבע תפוס עובר לקבוצה השנייה בהחלפה.</p>
+          </>
+        )}
+      </Sheet>
       {pickedHead !== null && (
         <p className="mt-1.5 text-center text-xs text-zinc-500">בחרו קבוצה אחרת כדי להחליף איתה צבע</p>
       )}
@@ -208,6 +250,8 @@ function TeamCard({
   onTap,
   headState,
   onTapHeader,
+  editing,
+  onEditColor,
 }: {
   index: number;
   color: number;
@@ -218,6 +262,8 @@ function TeamCard({
   onTap(id: string): void;
   headState: "picked" | "target" | "dragging" | null;
   onTapHeader(): void;
+  editing: boolean;
+  onEditColor(): void;
 }) {
   const style = teamStyle(color);
   const s = summarizeTeam(players);
@@ -245,8 +291,24 @@ function TeamCard({
         className={`cursor-grab px-2 py-2 text-center select-none ${style.header} ${ring} ${headState === "dragging" ? "opacity-40" : ""}`}
       >
         <h2 className="flex items-center justify-center gap-1.5 text-base font-black">
-          <span className={`h-3 w-3 shrink-0 rounded-full ${style.swatch}`} />
           {style.name}
+          <button
+            type="button"
+            aria-label={`שינוי צבע ל${style.name}`}
+            aria-expanded={editing}
+            // Keeps the header's drag and tap-to-swap from starting under the pencil.
+            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onEditColor();
+            }}
+            className={`-my-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] ${editing ? "bg-emerald-500 text-white" : "bg-black/10"}`}
+          >
+            ✏️
+          </button>
         </h2>
         <div className="text-xs leading-tight">
           <b>{formatRating(s.total)}</b> · <span className="opacity-75">{s.average.toFixed(2)}</span>

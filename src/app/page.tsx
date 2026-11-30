@@ -21,7 +21,7 @@ import {
   type DraftGame,
   type StoredResult,
 } from "@/lib/draft";
-import { shareText, toSavedTeams } from "@/lib/teams";
+import { distinctColors, shareText, toSavedTeams } from "@/lib/teams";
 import { shareOrDownload, teamsImage } from "@/lib/shareImage";
 import type { Player } from "@/lib/types";
 
@@ -78,7 +78,8 @@ function Today({ groupId }: { groupId: string }) {
   );
 
   // The split is a draft until it is added to history on purpose; later changes then update that same game.
-  const colors = result?.colors ?? DEFAULT_COLORS;
+  // A new split starts with the colors last used in this group (e.g. orange instead of blue), always three different ones.
+  const colors = distinctColors(result?.colors ?? readStored<number[]>(keys.colors, DEFAULT_COLORS), TEAM_COUNT);
   const signature = teams ? draftSignature(game.date, game.title, teams.map((t) => t.map((p) => p.id)), colors) : null;
   const saveState: SaveState = !teams ? "none" : game.gameId && game.savedSig === signature ? "saved" : game.gameId ? "changed" : "draft";
 
@@ -184,7 +185,10 @@ function Today({ groupId }: { groupId: string }) {
           onBack={() => setView("pick")}
           colors={colors}
           onChange={(next) => setResult({ key: "", teams: next.map((t) => t.map((p) => p.id)), colors })}
-          onColors={(next) => setResult({ ...result, colors: next })}
+          onColors={(next) => {
+            setResult({ ...result, colors: next });
+            writeStored(keys.colors, next);
+          }}
           canReshuffle={comingPlayers.length >= 2}
           saveState={saveState}
           saving={saving}

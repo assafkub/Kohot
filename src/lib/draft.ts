@@ -28,6 +28,8 @@ export const draftKeys = (groupId: string) => ({
   attendance: `kohot:attendance:${groupId}`,
   result: `kohot:result:${groupId}`,
   game: `kohot:game:${groupId}`,
+  /** The team colors last chosen, used for the next new split. */
+  colors: `kohot:colors:${groupId}`,
 });
 
 const WEEKDAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
