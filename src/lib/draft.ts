@@ -1,5 +1,5 @@
 import { readStored, writeStored } from "./storage";
-import { savedColorOrder } from "./teams";
+import { DEFAULT_COLORS, savedColorOrder } from "./teams";
 import type { Game } from "./types";
 
 /** The game being prepared on the Today screen, kept per group in this browser. */
@@ -29,7 +29,7 @@ export const draftKeys = (groupId: string) => ({
   result: `kohot:result:${groupId}`,
   game: `kohot:game:${groupId}`,
   /** The team colors last chosen, used for the next new split. */
-  colors: `kohot:colors:${groupId}`,
+  colors: `kohot:colors-v2:${groupId}`,
 });
 
 const WEEKDAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
@@ -59,7 +59,7 @@ export function readDraftGame(groupId: string): DraftGame {
   return readStored<DraftGame>(draftKeys(groupId).game, { date: todayIso(), gameId: null });
 }
 
-export const DEFAULT_COLORS = [0, 1, 2];
+export { DEFAULT_COLORS };
 
 export function draftSignature(
   date: string,

@@ -35,7 +35,7 @@ describe("splitsForRoster", () => {
     expect(new Set(res.splits).size).toBe(3);
     for (const split of res.splits) {
       const lines = split.split("\n");
-      expect(lines[0]).toMatch(/^שחור\s+כחול\s+לבן$/);
+      expect(lines[0]).toMatch(/^כתום\s+לבן\s+שחור$/);
       expect(lines).toHaveLength(8);
       expect(split).not.toMatch(/\d/);
     }

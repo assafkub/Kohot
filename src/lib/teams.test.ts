@@ -23,7 +23,8 @@ describe("team colors", () => {
     expect(new Set(fixed).size).toBe(3);
     expect(fixed[0]).toBe(0);
     expect(distinctColors([ORANGE, 0, 2], 3)).toEqual([ORANGE, 0, 2]);
-    expect(distinctColors([], 3)).toEqual([0, 1, 2]);
+    expect(distinctColors([], 3)).toEqual([ORANGE, 2, 0]);
+    expect(toSavedTeams([[], [], []]).map((t) => t.color)).toEqual(["🟠", "⚪", "⚫"]);
   });
 
   it("saves the chosen color with the team", () => {

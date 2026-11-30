@@ -30,20 +30,26 @@ export function distinctColors(colors: number[], count: number): number[] {
   for (let i = 0; i < count; i++) {
     const c = colors[i];
     if (c !== undefined && c >= 0 && c < TEAM_STYLES.length && !out.includes(c)) out.push(c);
-    else out.push(TEAM_STYLES.findIndex((_, j) => !out.includes(j) && !colors.slice(i + 1).includes(j)));
+    else {
+      const free = (j: number) => !out.includes(j) && !colors.slice(i + 1).includes(j);
+      out.push(DEFAULT_COLORS.find(free) ?? TEAM_STYLES.findIndex((_, j) => free(j)));
+    }
   }
   return out;
 }
+
+/** Colors of a new split, by TEAM_STYLES index: orange, white, black (orange replaced blue, 2026-11-30). */
+export const DEFAULT_COLORS = [3, 2, 0];
 
 export function teamStyle(index: number) {
   return TEAM_STYLES[index % TEAM_STYLES.length];
 }
 
-/** `colors[i]` is the TEAM_STYLES index worn by team i (they can be swapped); default is the natural order. */
+/** `colors[i]` is the TEAM_STYLES index worn by team i (they can be swapped); default is DEFAULT_COLORS. */
 export function toSavedTeams(teams: BalancePlayer[][], colors?: number[]): SavedTeam[] {
   return teams.map((players, i) => ({
-    name: teamStyle(colors?.[i] ?? i).name,
-    color: teamStyle(colors?.[i] ?? i).emoji,
+    name: teamStyle(colors?.[i] ?? DEFAULT_COLORS[i] ?? i).name,
+    color: teamStyle(colors?.[i] ?? DEFAULT_COLORS[i] ?? i).emoji,
     total: players.reduce((s, p) => s + p.rating, 0),
     players: players.map(({ id, name, rating, positions }) => ({ id, name, rating, positions })),
   }));
